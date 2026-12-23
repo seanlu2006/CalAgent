@@ -102,6 +102,38 @@ Two more walls came after that:
 
 Skip steps 2 to 4 and the capture side still works. Lines pile up in the inbox, and CalAgent digests them the next time you open this repo in Claude Code and ask.
 
+## Claude 5.6 support
+
+**Picking a model.** `consume_inbox.sh` reads an optional `CALAGENT_MODEL`, for example `claude-sonnet-5-6` or `claude-opus-5-6`. Leave it unset and the CLI default applies. launchd does not see your shell's `export`, so add it to the `EnvironmentVariables` dict in `~/Library/LaunchAgents/com.sean.calagent.plist`:
+
+```xml
+<key>CALAGENT_MODEL</key>
+<string>claude-sonnet-5-6</string>
+```
+
+Then `launchctl unload` and `launchctl load` that plist. When the variable is set, the model is named in the header of each `data/run_log.md` entry.
+
+**A local schema check.** `scripts/validate_event_json.py` is for scripts that ask a model for an event as JSON in the prompt, without `--json-schema`. It has no dependencies, strips a stray code fence, and checks the eight keys, their types and enums, and the timestamps:
+
+```bash
+python3 scripts/validate_event_json.py reply.txt   # or pipe the reply to stdin
+```
+
+A valid payload is printed as normalized JSON with exit 0. Otherwise the errors go to stderr with exit 1. It is a standalone tool: the launchd pipeline writes events through `create_event.py` and does not call it, and its `calendar` values (`Work`, `Personal`, `School`, `None`) are not your Calendar.app names.
+
+Claude 5.6 still supports [server-side structured outputs](https://platform.claude.com/docs/en/build-with-claude/structured-outputs). The validator is for the cheaper path that skips them, and it only checks a reply; retrying is up to the caller.
+
+**Benchmark.** 48 trials on 2026-12-23: six capture lines, four models, two modes, using a condensed version of the rules with tools off. All four models scored 6/6 in both modes.
+
+| Model | Prompt only, median | `--json-schema`, median |
+|---|---|---|
+| Sonnet 5.5 | 2,638 ms | 3,438 ms |
+| Opus 5.5 | 4,124 ms | 5,676 ms |
+| Sonnet 5.6 | 2,983 ms | 3,594 ms |
+| Opus 5.6 | 3,028 ms | 3,938 ms |
+
+In the CLI, `--json-schema` took a second turn and added about 600 to 1,550 ms to the median. This is one run with six trials per cell, so treat small gaps as noise. Latency includes CLI startup.
+
 ## Files
 
 ```
@@ -110,6 +142,8 @@ scripts/create_event.py  the only thing that writes to the calendar, and it only
 scripts/undo_event.py    removes events the agent created, by UID
 scripts/list_events.py   read-only queries
 scripts/consume_inbox.sh what launchd runs, including the permission allowlist
+scripts/validate_event_json.py  local schema check for event JSON
+tests/                   python3 -m unittest discover -s tests
 launchd/                 the file watcher
 shortcut/SETUP.md        building the iPhone side
 data/                    runtime logs, git-ignored; only *.example files are tracked
