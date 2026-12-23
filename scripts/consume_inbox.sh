@@ -15,6 +15,8 @@ INBOX="$HOME/Library/Mobile Documents/iCloud~is~workflow~my~workflows/Documents/
 LOCK="$REPO/.consume.lock"
 LOG="$REPO/data/run_log.md"
 CLAUDE_BIN="${CLAUDE_BIN:-$HOME/.local/bin/claude}"
+# 選填:指定模型(例 claude-sonnet-5-6)。空的就用 CLI 預設。
+CALAGENT_MODEL="${CALAGENT_MODEL:-}"
 
 mkdir -p "$REPO/data"
 stamp() { date "+%Y-%m-%d %H:%M:%S"; }
@@ -70,7 +72,9 @@ cd "$REPO" || exit 1
 #   查行程只能透過唯讀的 list_events.py,建事件只能透過只會新增的 create_event.py。
 # - --add-dir:收件匣在工作目錄外,不加的話連讀都要核准。
 # - 不要加 --bare:那會跳過 CLAUDE.md,而且不讀 OAuth 憑證、需要 ANTHROPIC_API_KEY。
-OUT=$("$CLAUDE_BIN" -p "讀 CLAUDE.md 第 0 節,消化 cal_inbox.txt。
+# - ${VAR:+...}:CALAGENT_MODEL 是空的就整段消失。不用陣列,因為 macOS 的
+#   bash 3.2 在 set -u 下展開空陣列會直接報錯。
+OUT=$("$CLAUDE_BIN" ${CALAGENT_MODEL:+--model "$CALAGENT_MODEL"} -p "讀 CLAUDE.md 第 0 節,消化 cal_inbox.txt。
 你現在是在無人監督的情況下自動執行,務必遵守第 4 節的護欄:
 單次最多建 10 件、只新增不刪改、有疑慮的不建並搬進 data/pending.md、
 時間已過的不建、相對時間用每行開頭的捕捉時間戳當錨點。
@@ -84,7 +88,7 @@ OUT=$("$CLAUDE_BIN" -p "讀 CLAUDE.md 第 0 節,消化 cal_inbox.txt。
 RC=$?
 
 log ""
-log "## $(stamp) — 自動消化(收件匣 ${SIZE} bytes,exit=$RC)"
+log "## $(stamp) — 自動消化(收件匣 ${SIZE} bytes,exit=$RC${CALAGENT_MODEL:+,model=$CALAGENT_MODEL})"
 log ""
 log '```'
 log "$OUT"
