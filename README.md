@@ -121,7 +121,7 @@ python3 scripts/validate_event_json.py reply.txt   # or pipe the reply to stdin
 
 A valid payload is printed as normalized JSON with exit 0. Otherwise the errors go to stderr with exit 1. It is a standalone tool: the launchd pipeline writes events through `create_event.py` and does not call it, and its `calendar` values (`Work`, `Personal`, `School`, `None`) are not your Calendar.app names.
 
-Claude 5.6 still supports [server-side structured outputs](https://platform.claude.com/docs/en/build-with-claude/structured-outputs). The validator is for the cheaper path that skips them, and it only checks a reply; retrying is up to the caller.
+Claude 5.6 still supports [server-side structured outputs](https://platform.claude.com/docs/en/build-with-claude/structured-outputs), but since [Structured Outputs v2](https://claude.com/changelog/structured-outputs-v2) on 5.6 the API no longer guarantees that a response matches the schema, and a mismatch ends with `stop_reason: "schema_enforcement_failed"`. The validator is for the cheaper path that skips them, and it only checks a reply; retrying is up to the caller.
 
 **Benchmark.** 48 trials on 2026-12-23: six capture lines, four models, two modes, using a condensed version of the rules with tools off. All four models scored 6/6 in both modes.
 
